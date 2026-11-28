@@ -1,6 +1,6 @@
 # OrangeFox Recovery — Nubia RedMagic 10 Pro (NX789J)
 
-# if i don't respond to any issues on github then you can directly contact me at @imbored_10 on whatsapp
+# People please make a issue report here with as much detail you can get instead of just messaging it me on my socials like telegram or WhatsApp 
 
 > First working OrangeFox build for the RedMagic 10 Pro, including functional decryption.
 
