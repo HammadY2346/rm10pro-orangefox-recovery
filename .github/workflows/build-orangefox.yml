@@ -118,13 +118,23 @@ jobs:
       - name: Build OrangeFox
         run: |
           cd "$FOX_DIR"
-          source build/envsetup.sh
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export FOX_BUILD_DEVICE="NX789J"
           if [ "${{ inputs.SYNC_BRANCH }}" = "16.0" ]; then
             RELEASE_CFG="bp2a"
           else
             RELEASE_CFG="ap2a"
           fi
+          set +e
+          source build/envsetup.sh
           lunch "orangefox_NX789J-${RELEASE_CFG}-${{ inputs.BUILD_TYPE }}"
+          LUNCH_RC=$?
+          set -e
+          if [ "$LUNCH_RC" -ne 0 ]; then
+            echo "lunch failed with exit code $LUNCH_RC"
+            exit "$LUNCH_RC"
+          fi
+          df -h /
           make -j$(nproc) adbd recoveryimage 2>&1 | tee build.log
 
       # Save the cache even when the build fails, so the next run isn't starting cold.
