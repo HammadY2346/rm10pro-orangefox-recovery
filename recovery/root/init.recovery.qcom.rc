@@ -55,6 +55,19 @@ on fs
 on boot
     setprop sys.usb.config adb
 
+on property:crypto.ready=1
+    mount ext4 /dev/block/bootdevice/by-name/persist /mnt/vendor/persist noatime,nosuid,nodev,barrier=1
+    start vendor.qseecomd
+    start vendor.ssgtzd
+
+on property:vendor.sys.listeners.registered=true
+    start vendor.keymint-qti
+    start vendor.gatekeeper_default
+
+on property:init.svc.vendor.qseecomd=running
+    start vendor.keymint-qti
+    start vendor.gatekeeper_default
+
 on property:twrp.modules.loaded=true
     # Load ADSP firmware for PMIC
     wait /sys/kernel/boot_adsp/ssr 0.5

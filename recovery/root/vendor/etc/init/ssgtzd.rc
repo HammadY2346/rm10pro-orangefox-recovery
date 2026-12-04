@@ -7,9 +7,6 @@
 on post-fs-data
     mkdir /data/vendor/qwes 0755 system system
 
-on property:crypto.ready=1
-    start vendor.ssgtzd
-
 # Used 'disabled' flag, so daemon won't be started until explicit start
 service vendor.ssgtzd /vendor/bin/ssgtzd
     class late_start
