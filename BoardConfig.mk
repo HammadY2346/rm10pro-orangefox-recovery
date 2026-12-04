@@ -178,22 +178,24 @@ TW_CUSTOM_BATTERY_PATH := "/sys/class/power_supply/zte_battery"
 TW_BATTERY_SYSFS_WAIT_SECONDS := 0
 TW_CUSTOM_BATTERY_CAPACITY := "/sys/class/power_supply/zte_battery/capacity"
 
-# OrangeFox specific
-OF_MAINTAINER := YourName
-OF_DEVICE_NAME := NX789J
-FOX_TARGET_DEVICES := NX789J
-OF_SCREEN_H := 2772
-OF_STATUS_H := 100
-OF_STATUS_INDENT_LEFT := 48
-OF_STATUS_INDENT_RIGHT := 48
-OF_CLOCK_POS := 1
-OF_NO_MIUI_OTA_URL := 1
-OF_USE_MAGISKBOOT := 1
-OF_USE_MAGISKBOOT_FOR_ALL_PATCHES := 1
-OF_DONT_PATCH_ON_FRESH_INSTALLATION := 1
-OF_DISABLE_NAVBAR := 1
-OF_PATCH_AVB2 := 1
-OF_QUICK_BACKUP_LIST := /boot;/data;
+# Crypto & HAL runtime shared library dependencies
+TARGET_RECOVERY_DEVICE_MODULES += \
+    libgatekeeper \
+    libjsoncpp \
+    libxml2 \
+    android.hardware.keymaster@4.0 \
+    android.hardware.keymaster@4.1 \
+    android.hardware.boot-V1-ndk \
+    android.hardware.boot@1.1
+
+RECOVERY_LIBRARY_SOURCE_FILES += \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libgatekeeper.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libjsoncpp.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libxml2.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.1.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.boot-V1-ndk.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.boot@1.1.so
 
 # Crypto
 TW_INCLUDE_CRYPTO := true
@@ -209,9 +211,10 @@ VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
 # OrangeFox specific
-OF_MAINTAINER := Gnorpy
+OF_MAINTAINER := HammadY2346
 OF_DEVICE_NAME := NX789J
 FOX_TARGET_DEVICES := NX789J
+OF_AB_DEVICE_WITH_RECOVERY_PARTITION := 1
 OF_SCREEN_H := 2772
 OF_STATUS_H := 100
 OF_STATUS_INDENT_LEFT := 48
@@ -225,9 +228,7 @@ OF_DISABLE_NAVBAR := 1
 OF_PATCH_AVB2 := 1
 OF_QUICK_BACKUP_LIST := /boot;/data;
 
-#self added
+# Extras
 TW_NO_SCREEN_TIMEOUT := true
-TW_BATTERY_SYSFS_WAIT_SECONDS := 0
-TW_NO_BIND_SYSTEM_SERVICES := true
 TW_NO_BATT_PERCENT := true
 RECOVERY_BINARY_SOURCE_FILES += $(DEVICE_PATH)/prebuilt/vendor/bin/hw/android.hardware.health-service.qti

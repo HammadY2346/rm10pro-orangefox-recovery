@@ -25,11 +25,10 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
+import /init.recovery.qcom_decrypt.rc
+
 on init
-    stop keystore2
-    stop vendor.keymint-qti
     start vendor.health-default
-    stop hwservicemanager
     start vendor.boot-qti
     setprop prepdecrypt.setpatch true
 
@@ -47,35 +46,25 @@ on fs
     chown system system /dev/ion
     mkdir /mnt/vendor 0775 shell system
     mkdir /mnt/vendor/persist 0775 shell system
-    mkdir /tmp/persist 0775 shell system
-    mount none /tmp/persist /mnt/vendor/persist bind rec
+    wait /dev/block/bootdevice/by-name/persist 2
+    mount ext4 /dev/block/bootdevice/by-name/persist /mnt/vendor/persist noatime,nosuid,nodev,barrier=1
+    mkdir /firmware 0771 system system
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
+    symlink /firmware /vendor/firmware_mnt
 
 on boot
     setprop sys.usb.config adb
 
 on property:twrp.modules.loaded=true
-    # Mount firmware
-    mkdir /firmware
-    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
     # Load ADSP firmware for PMIC
     wait /sys/kernel/boot_adsp/ssr 0.5
     write /sys/kernel/boot_adsp/ssr 1
     wait /sys/class/power_supply/battery 0.5
     umount /vendor
-    symlink /firmware /vendor/firmware_mnt
-
-on property:ro.crypto.state=encrypted && property:ro.boot.dynamic_partitions=true
-    start odm.prepdecrypt
-
-on property:twrp.variant.files_copied=1
-    start odm.vibratorfeature-service
-    start odm.touch_report
-    start odm.weaver-service
-    start odm.keymint-strongbox
-    start odm.se_omapi
 
 on property:servicemanager.ready=true
     setprop sys.boot_completed 1
+
 on post-fs-data
     start vendor.qti.vibrator
 

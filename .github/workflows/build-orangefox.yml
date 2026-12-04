@@ -6,8 +6,11 @@ on:
       SYNC_BRANCH:
         description: OrangeFox branch to sync
         required: true
-        default: "14.1"
-        type: string
+        default: "16.0"
+        type: choice
+        options:
+          - "16.0"
+          - "14.1"
       BUILD_TYPE:
         description: Build type
         required: true
@@ -30,6 +33,7 @@ jobs:
   build:
     name: Build OrangeFox for NX789J
     runs-on: ubuntu-22.04
+    timeout-minutes: 360
     env:
       FOX_DIR: /home/runner/fox_${{ inputs.SYNC_BRANCH }}
       # Must live inside out/: the Android build sandbox makes everything else read-only
@@ -39,9 +43,15 @@ jobs:
         # explicit bash enables pipefail, so a failed make | tee fails the step
         shell: bash
     steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          path: device_tree
+
       - name: Free up disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /usr/share/swift /opt/hostedtoolcache
+          docker image prune -af || true
           sudo apt-get clean
           df -h /
 
@@ -74,12 +84,16 @@ jobs:
         run: |
           git clone https://gitlab.com/OrangeFox/sync.git ~/OrangeFox_sync
           cd ~/OrangeFox_sync
-          ./orangefox_sync.sh --branch ${{ inputs.SYNC_BRANCH }} --path "$FOX_DIR" -j$(nproc) --shallow-clone
+          if [ "${{ inputs.SYNC_BRANCH }}" = "16.0" ]; then
+            ./orangefox_sync.sh --branch 16.0 --path "$FOX_DIR"
+          else
+            ./orangefox_sync.sh --branch "${{ inputs.SYNC_BRANCH }}" --path "$FOX_DIR" -j$(nproc) --shallow-clone
+          fi
 
       - name: Place device tree
         run: |
-          mkdir -p "$FOX_DIR/device/nubia"
-          git clone --depth 1 https://github.com/plompomg/rm10pro-orangefox-recovery "$FOX_DIR/device/nubia/NX789J"
+          mkdir -p "$FOX_DIR/device/nubia/NX789J"
+          rsync -a --exclude='.git' "$GITHUB_WORKSPACE/device_tree/" "$FOX_DIR/device/nubia/NX789J/"
           # Windows download markers break the build (colon in filename), so remove any that got committed
           find "$FOX_DIR/device/nubia/NX789J" -name '*:Zone.Identifier' -print -delete
 
@@ -105,7 +119,12 @@ jobs:
         run: |
           cd "$FOX_DIR"
           source build/envsetup.sh
-          lunch orangefox_NX789J-ap2a-${{ inputs.BUILD_TYPE }}
+          if [ "${{ inputs.SYNC_BRANCH }}" = "16.0" ]; then
+            RELEASE_CFG="bp2a"
+          else
+            RELEASE_CFG="ap2a"
+          fi
+          lunch "orangefox_NX789J-${RELEASE_CFG}-${{ inputs.BUILD_TYPE }}"
           make -j$(nproc) adbd recoveryimage 2>&1 | tee build.log
 
       # Save the cache even when the build fails, so the next run isn't starting cold.

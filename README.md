@@ -44,13 +44,15 @@
 
 ## Notes
 
-This device tree was converted from the TWRP tree and required several non-trivial fixes to get working on OFR 14.1 against Android 15 prebuilt binaries:
+This device tree targets OrangeFox `fox_16.0` (Android 16) with lockscreen FBE decryption fixes:
 
-- VINTF manifest version downgraded from 9.0 → 1.0 for compatibility with `libvintf@8.0`
-- System `keystore2` binary and libraries replaced with Android 15 versions pulled from the live system to fix decryption
+- Uses native `fox_16.0` `keystore2`, `system/vold` (AIDL Weaver & CE decryption fixes), and `device/qcom/twrp-common` (`qcom_decrypt` / `qcom_decrypt_fbe` / `prepdecrypt.sh`)
+- Bundles missing runtime shared library dependencies (`libgatekeeper.so`, `libjsoncpp.so`, `libxml2.so`, `android.hardware.keymaster@4.0`/`@4.1`, `android.hardware.boot-V1-ndk`/`@1.1`)
+- Starts `vendor.qseecomd`, `vendor.ssgtzd`, `vendor.keymint-qti`, and `vendor.gatekeeper_default` in dependency order after `crypto.ready=1` and after mounting `/mnt/vendor/persist` and `/firmware`
+- Enables `vendor.gatekeeper.disable_spu=true` and `vendor.gatekeeper.is_security_level_spu=0` TEE fallback in `system.prop`
+- Consolidates `IKeyMintDevice/default`, `ISecureClock/default`, `ISharedSecret/default`, and `IGatekeeper/default` in `vendor/etc/vintf/manifest.xml`
 - `init.recovery.qcom.rc` haptic service disabled to prevent ueventd firmware retry loop
-- `vendor/orangefox` config path remapped to `vendor/twrp` (OFR 14.1 sync layout)
-- ODM directory conflict in recovery root resolved
+- `vendor/orangefox` config path remapped to `vendor/twrp`
 - `OF_TARGET_DEVICES` renamed to `FOX_TARGET_DEVICES`
 
 ---
