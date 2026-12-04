@@ -44,10 +44,12 @@ on fs
     chown system drmrpc /dev/qseecom
     chmod 0664 /dev/ion
     chown system system /dev/ion
+    mkdir /persist 0775 shell system
     mkdir /mnt/vendor 0775 shell system
     mkdir /mnt/vendor/persist 0775 shell system
     wait /dev/block/bootdevice/by-name/persist 2
-    mount ext4 /dev/block/bootdevice/by-name/persist /mnt/vendor/persist noatime,nosuid,nodev,barrier=1
+    mount ext4 /dev/block/bootdevice/by-name/persist /persist noatime,nosuid,nodev,barrier=1
+    mount none /persist /mnt/vendor/persist bind rec
     mkdir /firmware 0771 system system
     mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro
     symlink /firmware /vendor/firmware_mnt
@@ -56,7 +58,8 @@ on boot
     setprop sys.usb.config adb
 
 on property:crypto.ready=1
-    mount ext4 /dev/block/bootdevice/by-name/persist /mnt/vendor/persist noatime,nosuid,nodev,barrier=1
+    mount ext4 /dev/block/bootdevice/by-name/persist /persist noatime,nosuid,nodev,barrier=1
+    mount none /persist /mnt/vendor/persist bind rec
     start vendor.qseecomd
     start vendor.ssgtzd
 
