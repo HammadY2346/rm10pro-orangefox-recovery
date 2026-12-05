@@ -33,14 +33,15 @@
 | `a950aea` | `ci: add 16G swap and cap build jobs to -j2 to prevent runner OOM` | Fixed GitHub Actions 16 GB RAM OOM; Run `47344930457` succeeded in `1h 49m 15s` (`OrangeFox-16.0-NX789J-20261204.img`). |
 | `8762021` | `NX789J: restore framework VINTF manifest and move crypto triggers to init.recovery.qcom.rc` | Fixed splash-screen hang caused by missing `/system/etc/vintf/manifest.xml` (`keystore2` crash) and `vendor_init` SELinux denials on `/vendor/etc/init/*.rc` triggers. Verified live via ADB: metadata + DE keys decrypted and OrangeFox loaded the PIN prompt. |
 | `045a04f` | `NX789J: disable broken AIDL haptics/health polling to fix UI lag and bind-mount persist` | Fixed 5s UI tap freezes (`TW_NO_HAPTICS := true`, `TW_USE_LEGACY_BATTERY_SERVICES := true`) and shared `/persist` -> `/mnt/vendor/persist` via bind mount. Run `47375191273` succeeded in `1h 3m 7s`. |
-| `6fbfdfd` | `NX789J: run Gatekeeper/KeyMint as system, wait for ssd/listeners, drop fake boot_completed` | Changed `vendor.gatekeeper_default` & `vendor.keymint-qti` to `user system` / `group system drmrpc`, waited for `by-name/ssd` and `vendor.sys.listeners.registered=true`, and removed `setprop sys.boot_completed 1` so `keystore2` won't trigger key GC in recovery. Currently building in Run `47505072783`. |
+| `6fbfdfd` | `NX789J: run Gatekeeper/KeyMint as system, wait for ssd/listeners, drop fake boot_completed` | Changed `vendor.gatekeeper_default` & `vendor.keymint-qti` to `user system` / `group system drmrpc`, waited for `by-name/ssd` and `vendor.sys.listeners.registered=true`, and removed `setprop sys.boot_completed 1` so `keystore2` won't trigger key GC in recovery. Run `47505072783` **passed** (`51m 52s`, `OrangeFox-16.0-NX789J-20261205.img`, `51,726,728` bytes). |
+| `cf25d16` | `docs: refresh README, add sanitized chat backup, maintenance rule, and gitignore` | Refreshed `README.md`, added sanitized `docs/CHAT_BACKUP.md`, `.agents/rules/project-maintenance.md`, and tightened `.gitignore`. |
 
 ### GitHub Actions Build Runs
 - `47284068595` — Failed at `envsetup.sh` (fixed in `3d6fba3`).
 - `47333460545` — Runner OOM at `1h 09m` (fixed in `a950aea`).
 - `47344930457` — **Passed** (`1h 49m 15s`), first `OrangeFox-16.0-NX789J-20261204.img`.
 - `47375191273` — **Passed** (`1h 03m 07s`), splash & UI-lag fixes (`045a04f`).
-- `47505072783` — **In Progress** (`6fbfdfd`, `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47505072783`).
+- `47505072783` — **Passed** (`51m 52s`, `6fbfdfd`), produced `OrangeFox-16.0-NX789J-20261205.img` (`51,726,728` bytes, ready to flash & test UID `system` Gatekeeper fix): `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47505072783`
 
 ---
 

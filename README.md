@@ -30,7 +30,7 @@
 | Touch & Display (120Hz)        | ✅ Working                                                             |
 | ADB & Fastbootd                | ✅ Working                                                             |
 | Metadata + Passwordless FBE    | ✅ Working                                                             |
-| Lockscreen PIN FBE Decryption  | ⚠️ In Progress — KeyMint/DE unlock works; debugging TZ Gatekeeper `-30`|
+| Lockscreen PIN FBE Decryption  | ⚠️ Ready to test in [`OrangeFox-16.0-NX789J-20261205.img`](https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47505072783) (runs KeyMint/Gatekeeper as `user system`) |
 | Flashing ZIPs & USB OTG        | ✅ Working                                                             |
 
 See [`docs/CHAT_BACKUP.md`](docs/CHAT_BACKUP.md) for the full diagnostic log, live device findings, and commit history.
