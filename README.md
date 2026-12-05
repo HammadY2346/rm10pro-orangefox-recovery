@@ -1,13 +1,10 @@
-# OrangeFox Recovery — Nubia RedMagic 10 Pro (NX789J)
+# OrangeFox Recovery — Nubia RedMagic 10 Pro / 10S Pro (`NX789J`)
 
-# People please make a issue report here with as much detail you can get instead of just messaging it me on my socials like telegram or WhatsApp 
+> OrangeFox `fox_16.0` (Android 16) device tree forked from [`plompomg/rm10pro-orangefox-recovery`](https://github.com/plompomg/rm10pro-orangefox-recovery) with Android 16 FBE crypto, splash/VINTF, UI responsiveness, and CI fixes.
 
-> First working OrangeFox build for the RedMagic 10 Pro, including functional decryption.
-
-![OrangeFox](https://img.shields.io/badge/OrangeFox-14.1-orange?style=flat-square)
-![Device](<https://img.shields.io/badge/Device-RedMagic%2010%20Pro-red?style=flat-square>)
-![Status](https://img.shields.io/badge/Status-Working-brightgreen?style=flat-square)
-![Decryption](https://img.shields.io/badge/Decryption-Working-brightgreen?style=flat-square)
+![OrangeFox](https://img.shields.io/badge/OrangeFox-16.0-orange?style=flat-square)
+![Device](https://img.shields.io/badge/Device-RedMagic%2010%20Pro%20%2F%2010S%20Pro%20(NX789J)-red?style=flat-square)
+![SoC](https://img.shields.io/badge/SoC-Snapdragon%208%20Elite%20(SM8750)-blue?style=flat-square)
 
 ---
 
@@ -15,108 +12,99 @@
 
 | Feature            | Details                               |
 | ------------------ | ------------------------------------- |
-| Device             | Nubia RedMagic 10 Pro                 |
-| Codename           | NX789J                                |
-| SoC                | Snapdragon 8 Elite (sun)              |
-| Architecture       | arm64                                 |
-| A/B Partitions     | Yes                                   |
-| Dynamic Partitions | Yes                                   |
-| Encryption         | FBE (fscrypt policy 2)                |
-| Recovery Partition | Yes (`recovery_a` / `recovery_b`) |
+| Device             | Nubia RedMagic 10 Pro / 10S Pro       |
+| Codename           | `NX789J`                              |
+| SoC                | Qualcomm Snapdragon 8 Elite (`sun`)   |
+| Architecture       | `arm64`                               |
+| A/B Partitions     | Yes (`recovery_a` / `recovery_b`)     |
+| Dynamic Partitions | Yes (`nubia_dynamic_partitions`)      |
+| Encryption         | Metadata + FBE v2 (`fscrypt` policy 2)|
 
 ---
 
-## Status
+## Current Status
 
-| Feature          | Status                                 |
-| ---------------- | -------------------------------------- |
-| OrangeFox UI     | ✅ Working                             |
-| Touch            | ✅ Working                             |
-| ADB              | ✅ Working                             |
-| Decryption (FBE) | ✅ Working                             |
-| Flashing ZIPs    | ✅ Working                             |
-| Backup / Restore | ✅ Working                             |
-| Fastbootd        | ✅ Working                             |
-| USB OTG          | ✅ Working                             |
-| Fan(maybe adjustable)      | 🛠 in progress |
+| Feature                        | Status                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| Boot & OrangeFox UI            | ✅ Working (framework VINTF + haptics/health lag fixes applied)        |
+| Touch & Display (120Hz)        | ✅ Working                                                             |
+| ADB & Fastbootd                | ✅ Working                                                             |
+| Metadata + Passwordless FBE    | ✅ Working                                                             |
+| Lockscreen PIN FBE Decryption  | ⚠️ In Progress — KeyMint/DE unlock works; debugging TZ Gatekeeper `-30`|
+| Flashing ZIPs & USB OTG        | ✅ Working                                                             |
+
+See [`docs/CHAT_BACKUP.md`](docs/CHAT_BACKUP.md) for the full diagnostic log, live device findings, and commit history.
 
 ---
 
-## Notes
+## Key Fixes in This Fork
 
-This device tree targets OrangeFox `fox_16.0` (Android 16) with lockscreen FBE decryption fixes:
+- **Android 16 (`fox_16.0`) Compatibility:** Replaced stale Android 15 prebuilt `keystore2`/binder binaries with native `fox_16.0` sources and `device/qcom/twrp-common` (`qcom_decrypt` / `qcom_decrypt_fbe` / `prepdecrypt.sh`).
+- **Missing ELF Dependencies:** Added `libgatekeeper`, `libjsoncpp`, `libxml2`, `android.hardware.keymaster@4.0`/`@4.1`, and `android.hardware.boot-V1-ndk`/`@1.1` to `BoardConfig.mk`.
+- **VINTF & `vendor_init` Fixes:** Restored `/system/etc/vintf/manifest.xml`, consolidated security HAL declarations in `vendor/etc/vintf/manifest.xml`, updated stale `version="8.0"` manifests, and moved crypto service triggers into `init.recovery.qcom.rc`.
+- **Crypto Service Order & Safety:** Waits for `by-name/ssd` before starting `vendor.qseecomd`, waits for `vendor.sys.listeners.registered=true` before starting KeyMint/Gatekeeper as `user system`, bind-mounts `/persist` to `/mnt/vendor/persist`, and avoids faking `sys.boot_completed=1`.
+- **UI Lag Fix:** Disabled broken AIDL vibrator haptics (`TW_NO_HAPTICS := true`) and health HAL polling (`TW_USE_LEGACY_BATTERY_SERVICES := true`).
+- **GitHub Actions CI:** Defaults to `SYNC_BRANCH=16.0` (`bp2a`), wraps `envsetup.sh`/`lunch` cleanly, configures 16 GB swap + `-j2` concurrency limits to prevent runner OOM.
 
-- Uses native `fox_16.0` `keystore2`, `system/vold` (AIDL Weaver & CE decryption fixes), and `device/qcom/twrp-common` (`qcom_decrypt` / `qcom_decrypt_fbe` / `prepdecrypt.sh`)
-- Bundles missing runtime shared library dependencies (`libgatekeeper.so`, `libjsoncpp.so`, `libxml2.so`, `android.hardware.keymaster@4.0`/`@4.1`, `android.hardware.boot-V1-ndk`/`@1.1`)
-- Starts `vendor.qseecomd`, `vendor.ssgtzd`, `vendor.keymint-qti`, and `vendor.gatekeeper_default` in dependency order after `crypto.ready=1` and after mounting `/mnt/vendor/persist` and `/firmware`
-- Enables `vendor.gatekeeper.disable_spu=true` and `vendor.gatekeeper.is_security_level_spu=0` TEE fallback in `system.prop`
-- Consolidates `IKeyMintDevice/default`, `ISecureClock/default`, `ISharedSecret/default`, and `IGatekeeper/default` in `vendor/etc/vintf/manifest.xml`
-- `init.recovery.qcom.rc` haptic service disabled to prevent ueventd firmware retry loop
-- `vendor/orangefox` config path remapped to `vendor/twrp`
-- `OF_TARGET_DEVICES` renamed to `FOX_TARGET_DEVICES`
+---
+
+## Repository Structure
+
+```text
+.
+├── .agents/rules/          # Workspace maintenance & safety rules
+├── .github/workflows/      # GitHub Actions OrangeFox build workflow
+├── docs/                   # Session & diagnostic backup (CHAT_BACKUP.md)
+├── prebuilt/               # Prebuilt kernel, dtbo, and vendor binaries/libs
+├── recovery/root/          # Recovery ramdisk overlay (init rc, vintf, touch/vendor blobs)
+├── security/               # Signing key metadata
+├── Android.bp / Android.mk / AndroidProducts.mk
+├── BoardConfig.mk
+├── device.mk
+├── orangefox_NX789J.mk
+├── recovery.fstab
+└── system.prop
+```
 
 ---
 
 ## Building
 
-### Requirements
+### Option A: GitHub Actions (Recommended)
 
-- Ubuntu 20.04 / 22.04 / 24.04
-- At least 16GB RAM
-- At least 150GB free disk space
-- OpenJDK 11
+Run **Actions -> Build OrangeFox Recovery -> Run workflow** with:
+- `SYNC_BRANCH`: `16.0` (or `14.1`)
+- `BUILD_TYPE`: `eng` (or `userdebug`)
 
-### Install dependencies
+### Option B: Local Ubuntu 22.04+ Build
 
-```bash
-sudo apt update && sudo apt install -y \
-  git curl wget python3 python-is-python3 \
-  bc bison build-essential ccache flex \
-  g++-multilib gcc-multilib gnupg gperf \
-  imagemagick lib32ncurses-dev lib32readline-dev \
-  lib32z1-dev lz4 libncurses-dev libsdl1.2-dev \
-  libssl-dev libwxgtk3.2-dev libxml2-dev \
-  libxml2-utils lzop pngcrush rsync schedtool \
-  squashfs-tools xsltproc zip zlib1g-dev openjdk-11-jdk
-```
-
-### Sync OrangeFox source
+Requires >= 16 GB RAM (+ swap recommended), >= 150 GB free disk space, and OpenJDK 11.
 
 ```bash
 git clone https://gitlab.com/OrangeFox/sync.git ~/OrangeFox_sync
 cd ~/OrangeFox_sync
-./orangefox_sync.sh --branch 14.1 --path ~/fox_14.1
-```
+./orangefox_sync.sh --branch 16.0 --path ~/fox_16.0
 
-### Place device tree
+mkdir -p ~/fox_16.0/device/nubia
+git clone https://github.com/HammadY2346/rm10pro-orangefox-recovery -b fix/a16-lockscreen-decryption ~/fox_16.0/device/nubia/NX789J
 
-```bash
-mkdir -p ~/fox_14.1/device/nubia
-git clone https://github.com/plompomg/rm10pro-orangefox-recovery ~/fox_14.1/device/nubia/NX789J
-```
-
-### Build
-
-```bash
-cd ~/fox_14.1
+cd ~/fox_16.0
+export ALLOW_MISSING_DEPENDENCIES=true
+export FOX_BUILD_DEVICE="NX789J"
 source build/envsetup.sh
-lunch orangefox_NX789J-ap2a-eng
+lunch orangefox_NX789J-bp2a-eng
 mka adbd recoveryimage
 ```
 
-Output will be at:
-
-```
-out/target/product/NX789J/recovery.img
-```
+Output: `out/target/product/NX789J/recovery.img`
 
 ---
 
 ## Flashing
 
-### ⚠️ This device does **not** support `fastboot boot` or `fastboot flash recovery`. Use the method below.
+> ⚠️ **This device does not support `fastboot boot` or `fastboot flash recovery`.** Always keep a backup of stock `recovery.img`.
 
-### From a running recovery (TWRP or OrangeFox)
+**From a running recovery (TWRP / OrangeFox):**
 
 ```bash
 adb push recovery.img /sdcard/recovery.img
@@ -125,7 +113,7 @@ adb shell dd if=/sdcard/recovery.img of=/dev/block/bootdevice/by-name/recovery_b
 adb reboot recovery
 ```
 
-### From Android (requires root)
+**From rooted Android:**
 
 ```bash
 adb push recovery.img /sdcard/recovery.img
@@ -139,14 +127,16 @@ adb reboot recovery
 ## Credits
 
 - [OrangeFox Recovery Project](https://orangefox.download)
-- [TeamWin (TWRP)](https://twrp.me) — original device tree base
-- Converted and fixed by imbored_10 on whatsapp
+- [TeamWin Recovery Project (TWRP)](https://twrp.me)
+- [`plompomg/rm10pro-orangefox-recovery`](https://github.com/plompomg/rm10pro-orangefox-recovery) — upstream OrangeFox NX789J repo
+- [`reminon/twrp_device_nubia_nx789j`](https://github.com/reminon/twrp_device_nubia_nx789j) — original NX789J TWRP bring-up
+- [`YuKongA/twrp_device_xiaomi_sm8750_thales`](https://github.com/YuKongA/twrp_device_xiaomi_sm8750_thales) — SM8750 KeyMint/`ssd`/`sys.boot_completed` reference fixes
 
 ---
 
 ## License
 
-```
+```text
 Copyright (C) 2025 The Android Open Source Project
 
 Licensed under the Apache License, Version 2.0 (the "License");
