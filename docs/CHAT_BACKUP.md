@@ -62,10 +62,14 @@ keystore2: Error::Km(r#KEY_USER_NOT_AUTHENTICATED)
 2. **Mismatched Vendor Blobs:** Replaced the 6 mismatched crypto files in RAM recovery (`qseecomd`, `ssgtzd`, `android.hardware.gatekeeper-service-qti`, `android.hardware.security.keymint-service-qti`, `libminkdescriptor.so`, `libminksocket_vendor.so`) directly from stock `vendor_b`. All 4 linked (`LINK_OK`) and ran cleanly, yet still returned `-30`.
 3. **Missing QTEE / Time Daemons & Partitions:** Compared normal Android against recovery and launched stock `time_daemon` (synced QTEE wall clock), `hlosminkdaemon`, `minkipcbinder`, and mounted `/mnt/vendor/spunvm` (`/dev/block/sde81`) alongside `/mnt/vendor/persist` and `/dev/0:0:0:49476` (RPMB `system:system`). `-30` still persisted.
 4. **AVB Digest:** Verified `ro.boot.vbmeta.digest` is identical in normal Android and recovery.
+5. **`user system` (UID `1000`) & Auto-Boot Verification (`OrangeFox-16.0-NX789J-20261205.img`, flashed to `recovery_a`/`recovery_b`):**
+   - Booted automatically with **zero manual ADB steps**: `qseecomd` (`system`), `ssgtzd` (`root`), `vendor.keymint-qti` (`system`), `vendor.gatekeeper_default` (`system`), and `keystore2` (`root`) all auto-started cleanly.
+   - OrangeFox exited splash cleanly onto `decrypt_pin` with no haptics/health polling lag.
+   - `keystore2` confirmed `skip GC as boot not completed` (key safety fix verified).
+   - `fox decrypt <PIN>` still returned `KeymasterUtils: IKMHal_sendCmd failed with rsp_header->status: -30` (`KM_ERROR_VERIFICATION_FAILED`), ruling out UID `0` vs `1000`.
 
-### Remaining Hypotheses
-1. **`user system` (UID `1000`) vs `user root` (UID `0`):** Live tests ran `vendor.gatekeeper_default` and `vendor.keymint-qti` as `root`; commit `6fbfdfd` (Run `47505072783`) switches them to `user system` / `group system drmrpc` matching stock Android.
-2. **Bootloader `kmparam.mode=recovery` Gate in TrustZone:** Recovery cmdline carries `kmparam.mode=recovery` (and `ro.boot.verifiedbootstate=orange` while stock Android boots `green`). If Qualcomm/Nubia `keymaster64` TA itself blocks Gatekeeper `verify()` in recovery mode, only passwordless / unencrypted-PIN setups can decrypt FBE in recovery.
+### Conclusion on `-30`
+With all userland layers (`services.jar`, `Decrypt.cpp`, stock `vendor_b` blobs, `time_daemon`, `hlosminkdaemon`, `spunvm`, `persist`, RPMB permissions, `vbmeta.digest`, and `user system`) ruled out, `rsp_header->status: -30` originates inside Qualcomm/Nubia's TrustZone firmware (`keymaster64` TA) under recovery boot parameters (`kmparam.mode=recovery`, `ro.boot.verifiedbootstate=orange`). Metadata + passwordless FBE decryption (when no lockscreen PIN/password/pattern is set) works out-of-the-box without calling Gatekeeper.
 
 ---
 
