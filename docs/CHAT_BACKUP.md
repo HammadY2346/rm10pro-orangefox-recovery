@@ -35,14 +35,16 @@
 | `045a04f` | `NX789J: disable broken AIDL haptics/health polling to fix UI lag and bind-mount persist` | Fixed 5s UI tap freezes (`TW_NO_HAPTICS := true`, `TW_USE_LEGACY_BATTERY_SERVICES := true`) and shared `/persist` -> `/mnt/vendor/persist` via bind mount. Run `47375191273` succeeded in `1h 3m 7s`. |
 | `6fbfdfd` | `NX789J: run Gatekeeper/KeyMint as system, wait for ssd/listeners, drop fake boot_completed` | Changed `vendor.gatekeeper_default` & `vendor.keymint-qti` to `user system` / `group system drmrpc`, waited for `by-name/ssd` and `vendor.sys.listeners.registered=true`, and removed `setprop sys.boot_completed 1` so `keystore2` won't trigger key GC in recovery. Run `47505072783` **passed** (`51m 52s`, `OrangeFox-16.0-NX789J-20261205.img`, `51,726,728` bytes). |
 | `cf25d16`–`305b18a` | Docs, chat backup & maintenance rules | Added sanitized `docs/CHAT_BACKUP.md`, `.agents/rules/project-maintenance.md`, and recorded `OrangeFox-16.0-NX789J-20261205.img` test results. |
-| *pending* | `NX789J: fix ADSP battery telemetry, Goodix touch init, and UI CPU spin` | Boot ADSP `remoteproc2` via `load_adsp.sh` and switch sysfs to `/sys/class/power_supply/battery`; fix `/data/vendor/touchscreen/fw/` perms + restart `ztethp` on `orangefox.postinit.status=1`; set `TW_FRAMERATE := 60`, fix `TW_INPUT_BLACKLIST` `\x0a` delimiter, and re-enable screen timeout. |
+| `3c40a56` | `NX789J: fix ADSP battery telemetry, Goodix touch init, and UI CPU spin` | Boot ADSP `remoteproc2` via `load_adsp.sh` and switch sysfs to `/sys/class/power_supply/battery`; fix `/data/vendor/touchscreen/fw/` perms + restart `ztethp` on `orangefox.postinit.status=1`; set `TW_FRAMERATE := 60`, use `\x0a` in `TW_INPUT_BLACKLIST`, and re-enable screen timeout. Run `47513397233` failed at Soong bootstrap (`invalid character 'x' in string escape code`). |
+| *pending* | `NX789J: escape TW_INPUT_BLACKLIST newline for Soong JSON variables` | Changed `TW_INPUT_BLACKLIST` separator from `\x0a` to `\\x0a` so `soong.variables` JSON parses cleanly and passes `\x0a` to `events.cpp`. |
 
 ### GitHub Actions Build Runs
 - `47284068595` — Failed at `envsetup.sh` (fixed in `3d6fba3`).
 - `47333460545` — Runner OOM at `1h 09m` (fixed in `a950aea`).
 - `47344930457` — **Passed** (`1h 49m 15s`), first `OrangeFox-16.0-NX789J-20261204.img`.
 - `47375191273` — **Passed** (`1h 03m 07s`), splash & UI-lag fixes (`045a04f`).
-- `47505072783` — **Passed** (`51m 52s`, `6fbfdfd`), produced `OrangeFox-16.0-NX789J-20261205.img` (`51,726,728` bytes, ready to flash & test UID `system` Gatekeeper fix): `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47505072783`
+- `47505072783` — **Passed** (`51m 52s`, `6fbfdfd`), produced `OrangeFox-16.0-NX789J-20261205.img` (`51,726,728` bytes): `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47505072783`
+- `47513397233` — **Failed** (`20m 04s`, `3c40a56`), Soong JSON parse error on unescaped `\x0a` inside `TW_INPUT_BLACKLIST`: `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47513397233`
 
 ---
 
