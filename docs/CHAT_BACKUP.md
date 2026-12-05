@@ -37,7 +37,7 @@
 | `cf25d16`–`305b18a` | Docs, chat backup & maintenance rules | Added sanitized `docs/CHAT_BACKUP.md`, `.agents/rules/project-maintenance.md`, and recorded `OrangeFox-16.0-NX789J-20261205.img` test results. |
 | `3c40a56` | `NX789J: fix ADSP battery telemetry, Goodix touch init, and UI CPU spin` | Boot ADSP `remoteproc2` via `load_adsp.sh` and switch sysfs to `/sys/class/power_supply/battery`; fix `/data/vendor/touchscreen/fw/` perms + restart `ztethp` on `orangefox.postinit.status=1`; set `TW_FRAMERATE := 60`, use `\x0a` in `TW_INPUT_BLACKLIST`, and re-enable screen timeout. Run `47513397233` failed at Soong bootstrap (`invalid character 'x' in string escape code`). |
 | `5723cab` | `NX789J: escape TW_INPUT_BLACKLIST newline for Soong JSON variables` | Changed `TW_INPUT_BLACKLIST` separator from `\x0a` to `\\x0a`. Run `47534796082` reached `98%` (`24804/25068`) and failed `host_init_verifier` due to a duplicate `service vendor.load_adsp` block in `init.recovery.qcom.rc`. |
-| *pending* | `NX789J: remove duplicate vendor.load_adsp service in init.recovery.qcom.rc` | Removed the duplicate `service vendor.load_adsp` definition flagged by `host_init_verifier`. |
+| `cac5f38` | `NX789J: remove duplicate vendor.load_adsp service in init.recovery.qcom.rc` | Removed the duplicate `service vendor.load_adsp` definition flagged by `host_init_verifier`. Run `47539698857` **passed** (`1h 2m 15s`, `OrangeFox-16.0-NX789J-20261205.img`, `104,857,600` bytes, `ANDROID!` header, `sha256: 1824d855923c6043a92df24f55808dd22e3a5957852ff88acf8dab85e927e5cd`). |
 
 ### GitHub Actions Build Runs
 - `47284068595` — Failed at `envsetup.sh` (fixed in `3d6fba3`).
@@ -47,6 +47,7 @@
 - `47505072783` — **Passed** (`51m 52s`, `6fbfdfd`), produced `OrangeFox-16.0-NX789J-20261205.img` (`51,726,728` bytes): `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47505072783`
 - `47513397233` — **Failed** (`20m 04s`, `3c40a56`), Soong JSON parse error on unescaped `\x0a` inside `TW_INPUT_BLACKLIST`: `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47513397233`
 - `47534796082` — **Failed** (`48m 52s`, `5723cab`), reached `98%` then failed `host_init_verifier` due to duplicate `service vendor.load_adsp` in `init.recovery.qcom.rc`: `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47534796082`
+- `47539698857` — **Passed** (`1h 02m 15s`, `cac5f38`), produced `OrangeFox-16.0-NX789J-20261205.img` (`104,857,600` bytes, `sha256: 1824d855923c6043a92df24f55808dd22e3a5957852ff88acf8dab85e927e5cd`): `https://github.com/HammadY2346/rm10pro-orangefox-recovery/actions/runs/47539698857`
 
 ---
 
