@@ -93,13 +93,6 @@ service vendor.qti.vibrator /vendor/bin/hw/vendor.qti.hardware.vibrator.service
 #    setenv ENV_RICHTAP_CONFIG_PATH /odm/etc/aac_richtap.config
 #    seclabel u:r:recovery:s0
 
-service vendor.load_adsp /system/bin/sh /system/bin/load_adsp.sh
-    user root
-    group root
-    oneshot
-    disabled
-    seclabel u:r:recovery:s0
-
 on post-fs
     write /sys/kernel/fan/fan_enable 1
     write /sys/kernel/fan/fan_speed_level 1
