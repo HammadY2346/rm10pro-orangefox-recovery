@@ -34,7 +34,8 @@
 | `8762021` | `NX789J: restore framework VINTF manifest and move crypto triggers to init.recovery.qcom.rc` | Fixed splash-screen hang caused by missing `/system/etc/vintf/manifest.xml` (`keystore2` crash) and `vendor_init` SELinux denials on `/vendor/etc/init/*.rc` triggers. Verified live via ADB: metadata + DE keys decrypted and OrangeFox loaded the PIN prompt. |
 | `045a04f` | `NX789J: disable broken AIDL haptics/health polling to fix UI lag and bind-mount persist` | Fixed 5s UI tap freezes (`TW_NO_HAPTICS := true`, `TW_USE_LEGACY_BATTERY_SERVICES := true`) and shared `/persist` -> `/mnt/vendor/persist` via bind mount. Run `47375191273` succeeded in `1h 3m 7s`. |
 | `6fbfdfd` | `NX789J: run Gatekeeper/KeyMint as system, wait for ssd/listeners, drop fake boot_completed` | Changed `vendor.gatekeeper_default` & `vendor.keymint-qti` to `user system` / `group system drmrpc`, waited for `by-name/ssd` and `vendor.sys.listeners.registered=true`, and removed `setprop sys.boot_completed 1` so `keystore2` won't trigger key GC in recovery. Run `47505072783` **passed** (`51m 52s`, `OrangeFox-16.0-NX789J-20261205.img`, `51,726,728` bytes). |
-| `cf25d16` | `docs: refresh README, add sanitized chat backup, maintenance rule, and gitignore` | Refreshed `README.md`, added sanitized `docs/CHAT_BACKUP.md`, `.agents/rules/project-maintenance.md`, and tightened `.gitignore`. |
+| `cf25d16`–`305b18a` | Docs, chat backup & maintenance rules | Added sanitized `docs/CHAT_BACKUP.md`, `.agents/rules/project-maintenance.md`, and recorded `OrangeFox-16.0-NX789J-20261205.img` test results. |
+| *pending* | `NX789J: fix ADSP battery telemetry, Goodix touch init, and UI CPU spin` | Boot ADSP `remoteproc2` via `load_adsp.sh` and switch sysfs to `/sys/class/power_supply/battery`; fix `/data/vendor/touchscreen/fw/` perms + restart `ztethp` on `orangefox.postinit.status=1`; set `TW_FRAMERATE := 60`, fix `TW_INPUT_BLACKLIST` `\x0a` delimiter, and re-enable screen timeout. |
 
 ### GitHub Actions Build Runs
 - `47284068595` — Failed at `envsetup.sh` (fixed in `3d6fba3`).
@@ -70,6 +71,20 @@ keystore2: Error::Km(r#KEY_USER_NOT_AUTHENTICATED)
 
 ### Conclusion on `-30`
 With all userland layers (`services.jar`, `Decrypt.cpp`, stock `vendor_b` blobs, `time_daemon`, `hlosminkdaemon`, `spunvm`, `persist`, RPMB permissions, `vbmeta.digest`, and `user system`) ruled out, `rsp_header->status: -30` originates inside Qualcomm/Nubia's TrustZone firmware (`keymaster64` TA) under recovery boot parameters (`kmparam.mode=recovery`, `ro.boot.verifiedbootstate=orange`). Metadata + passwordless FBE decryption (when no lockscreen PIN/password/pattern is set) works out-of-the-box without calling Gatekeeper.
+
+### Live Diagnostics for UI Heat/Lag, Touch, and Battery `-1%` (`OrangeFox-16.0-NX789J-20261205.img`)
+1. **CPU Spin / UI Lag & Device Heating (`recovery` 84.6% CPU):**
+   - `strace` on `recovery` showed ~15,800 `ppoll(..., {0, 0})` calls/sec and ~15 `DRM_IOCTL_MODE_ATOMIC` flips/sec. At `TW_FRAMERATE := 120`, OrangeFox requires >15 consecutive non-updating frames (~133ms) before entering `poll(..., 1000)`, so frequent redraws kept `idle_frames` near `0` and spun `loopTimer(0)` at ~85% CPU; `TW_NO_SCREEN_TIMEOUT := true` also prevented idle screen blanking.
+   - `TW_INPUT_BLACKLIST` used `:` instead of `\x0a` (`minuitwrp/events.cpp` tokenizes on `\n`), leaving `goodix_fp`, `nubia_tgk_aw_sar0_ch0`, and `nubia_tgk_aw_sar1_ch0` active in `ev_fds`.
+   - **Fix:** `TW_FRAMERATE := 60`, `\x0a` delimiter in `TW_INPUT_BLACKLIST`, and removed `TW_NO_SCREEN_TIMEOUT := true`.
+2. **Battery `-1%`:**
+   - `/sys/kernel/boot_adsp/ssr` does not exist on this kernel, leaving `remoteproc2` (`3000000.remoteproc-adsp`) `offline` and `/sys/class/power_supply/` with only `policy`. Additionally, `BoardConfig.mk` pointed to nonexistent `zte_battery` and set `TW_NO_BATT_PERCENT := true`.
+   - **Verified Live:** Copying `/firmware/image/adsp*` (19 MB) to `/vendor/firmware/` and writing `start` to `/sys/class/remoteproc/remoteproc2/state` brought ADSP to `running` and registered `/sys/class/power_supply/battery` reporting real `capacity` (`88`).
+   - **Fix:** Added `/system/bin/load_adsp.sh` + `vendor.load_adsp` service triggered on `twrp.modules.loaded=true`, updated `TW_CUSTOM_BATTERY_PATH` / `TW_CUSTOM_BATTERY_CAPACITY` to `/sys/class/power_supply/battery`, and removed `TW_NO_BATT_PERCENT := true`.
+3. **Touch (`ztethp` / `odm_tsc`):**
+   - `ztethp` (`user system`) started at `on post-fs-data` before `/data` mounted while ramdisk `/data/vendor/touchscreen/fw/*` had `root:root` permissions, failing with `open /data/vendor/touchscreen/fw/thp_cfg_9916.bin errno` (`hal is not prepared,skip irq`).
+   - **Verified Live:** Running `stop ztethp; start ztethp` after `/data` mounted loaded `goodix_config.cfg` + `goodix_firmware.bin` (`07 00 02 25`) + `thp_cfg_9916_bak.bin`, initialized AFE cleanly, and began pumping `/dev/thp` -> `/dev/input_agent`.
+   - **Fix:** Set `system:system` `0775`/`0666` permissions on ramdisk `/data/vendor/touchscreen/fw/*` in `touchscreen_zte.rc` and added `on property:orangefox.postinit.status=1 -> restart ztethp`.
 
 ---
 

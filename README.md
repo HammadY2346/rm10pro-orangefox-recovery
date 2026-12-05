@@ -26,8 +26,9 @@
 
 | Feature                        | Status                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------- |
-| Boot & OrangeFox UI            | ✅ Working (framework VINTF + haptics/health lag fixes applied)        |
-| Touch & Display (120Hz)        | ✅ Working                                                             |
+| Boot & OrangeFox UI            | ✅ Working (`TW_FRAMERATE := 60`, `\x0a` input blacklist, screen timeout & haptics/health fixes) |
+| Touch & Display                | ✅ Working (Goodix THP ramdisk perms + `ztethp` restart on `orangefox.postinit.status=1`) |
+| Battery Telemetry              | ✅ Working (ADSP `remoteproc2` booted via `load_adsp.sh`, sysfs `/sys/class/power_supply/battery`) |
 | ADB & Fastbootd                | ✅ Working                                                             |
 | Metadata + Passwordless FBE    | ✅ Working                                                             |
 | Lockscreen PIN FBE Decryption  | ❌ Blocked in TZ (`-30`) — `OrangeFox-16.0-NX789J-20261205.img` boots cleanly (`user system` HALs, smooth UI), but TrustZone `keymaster64` rejects Gatekeeper `verify()` in recovery (`kmparam.mode=recovery`) |
@@ -43,7 +44,9 @@ See [`docs/CHAT_BACKUP.md`](docs/CHAT_BACKUP.md) for the full diagnostic log, li
 - **Missing ELF Dependencies:** Added `libgatekeeper`, `libjsoncpp`, `libxml2`, `android.hardware.keymaster@4.0`/`@4.1`, and `android.hardware.boot-V1-ndk`/`@1.1` to `BoardConfig.mk`.
 - **VINTF & `vendor_init` Fixes:** Restored `/system/etc/vintf/manifest.xml`, consolidated security HAL declarations in `vendor/etc/vintf/manifest.xml`, updated stale `version="8.0"` manifests, and moved crypto service triggers into `init.recovery.qcom.rc`.
 - **Crypto Service Order & Safety:** Waits for `by-name/ssd` before starting `vendor.qseecomd`, waits for `vendor.sys.listeners.registered=true` before starting KeyMint/Gatekeeper as `user system`, bind-mounts `/persist` to `/mnt/vendor/persist`, and avoids faking `sys.boot_completed=1`.
-- **UI Lag Fix:** Disabled broken AIDL vibrator haptics (`TW_NO_HAPTICS := true`) and health HAL polling (`TW_USE_LEGACY_BATTERY_SERVICES := true`).
+- **UI Lag, CPU Heat & Input Filtering:** Set `TW_FRAMERATE := 60` (prevents `idle_frames` starvation and `ppoll` 85% CPU spin at 120 FPS), fixed `TW_INPUT_BLACKLIST` to use `\x0a` instead of `:` (filtering `goodix_fp` and Nubia SAR sensors cleanly), re-enabled screen timeout, and disabled broken AIDL vibrator haptics (`TW_NO_HAPTICS := true`) / health HAL polling (`TW_USE_LEGACY_BATTERY_SERVICES := true`).
+- **Goodix THP Touch Init:** Set `system:system` ownership and `0775`/`0666` permissions on `/data/vendor/touchscreen/fw/*` before starting `ztethp`, and restarts `ztethp` on `orangefox.postinit.status=1` after `/data` mounts so `odm_tsc` loads `goodix_firmware.bin` and `thp_cfg_9916_bak.bin` without `EACCES`.
+- **Battery `-1%` / ADSP Remoteproc Fix:** Replaced the non-existent `/sys/kernel/boot_adsp/ssr` sysfs trigger with `/system/bin/load_adsp.sh`, which stages `/firmware/image/adsp*` into `/vendor/firmware/` and starts `/sys/class/remoteproc/remoteproc*` (`3000000.remoteproc-adsp`), exposing `/sys/class/power_supply/battery`. Removed `TW_NO_BATT_PERCENT` and corrected `TW_CUSTOM_BATTERY_PATH` from `zte_battery` to `battery`.
 - **GitHub Actions CI:** Defaults to `SYNC_BRANCH=16.0` (`bp2a`), wraps `envsetup.sh`/`lunch` cleanly, configures 16 GB swap + `-j2` concurrency limits to prevent runner OOM.
 
 ---

@@ -144,7 +144,7 @@ TW_INCLUDE_FASTBOOTD := true
 
 # TWRP Configuration
 TW_THEME := portrait_hdpi
-TW_FRAMERATE := 120
+TW_FRAMERATE := 60
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_QCOM_RTC_FIX := true
 TW_EXCLUDE_DEFAULT_USB_INIT := true
@@ -156,7 +156,7 @@ TW_USE_TOOLBOX := true
 TARGET_USES_MKE2FS := true
 TW_INCLUDE_FUSE_EXFAT := true
 TW_INCLUDE_FUSE_NTFS := true
-TW_INPUT_BLACKLIST := "hbtp_vm:goodix_fp:nubia_tgk_aw_sar0_ch0:nubia_tgk_aw_sar1_ch0:sun-mtp-snd-card Headset Jack:sun-mtp-snd-card Button Jack"
+TW_INPUT_BLACKLIST := "hbtp_vm\x0agoodix_fp\x0anubia_tgk_aw_sar0_ch0\x0anubia_tgk_aw_sar1_ch0\x0asun-mtp-snd-card Headset Jack\x0asun-mtp-snd-card Button Jack"
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/panel0-backlight/brightness"
 TW_MAX_BRIGHTNESS := 2047
 TW_DEFAULT_BRIGHTNESS := 250
@@ -173,9 +173,9 @@ TW_LOAD_PREBUILT_MODULES_AT_FIRST := true
 TW_CUSTOM_CPU_TEMP_PATH := "/sys/class/thermal/thermal_zone1/temp"
 TW_BACKUP_EXCLUSIONS := /data/fonts
 TW_HAS_USB_OTG := true
-TW_CUSTOM_BATTERY_PATH := "/sys/class/power_supply/zte_battery"
-TW_BATTERY_SYSFS_WAIT_SECONDS := 0
-TW_CUSTOM_BATTERY_CAPACITY := "/sys/class/power_supply/zte_battery/capacity"
+TW_CUSTOM_BATTERY_PATH := "/sys/class/power_supply/battery"
+TW_BATTERY_SYSFS_WAIT_SECONDS := 2
+TW_CUSTOM_BATTERY_CAPACITY := "/sys/class/power_supply/battery/capacity"
 
 # Crypto & HAL runtime shared library dependencies
 TARGET_RECOVERY_DEVICE_MODULES += \
@@ -228,6 +228,4 @@ OF_PATCH_AVB2 := 1
 OF_QUICK_BACKUP_LIST := /boot;/data;
 
 # Extras
-TW_NO_SCREEN_TIMEOUT := true
-TW_NO_BATT_PERCENT := true
 RECOVERY_BINARY_SOURCE_FILES += $(DEVICE_PATH)/prebuilt/vendor/bin/hw/android.hardware.health-service.qti
