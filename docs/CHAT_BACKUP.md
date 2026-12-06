@@ -77,19 +77,22 @@ keystore2: Error::Km(r#KEY_USER_NOT_AUTHENTICATED)
 ### Conclusion on `-30`
 With all userland layers (`services.jar`, `Decrypt.cpp`, stock `vendor_b` blobs, `time_daemon`, `hlosminkdaemon`, `spunvm`, `persist`, RPMB permissions, `vbmeta.digest`, and `user system`) ruled out, `rsp_header->status: -30` originates inside Qualcomm/Nubia's TrustZone firmware (`keymaster64` TA) under recovery boot parameters (`kmparam.mode=recovery`, `ro.boot.verifiedbootstate=orange`). Metadata + passwordless FBE decryption (when no lockscreen PIN/password/pattern is set) works out-of-the-box without calling Gatekeeper.
 
-### Live Diagnostics for UI Heat/Lag, Touch, and Battery `-1%` (`OrangeFox-16.0-NX789J-20261205.img`)
+### Live Diagnostics for UI Heat/Lag, Touch, and Battery `-1%`
 1. **CPU Spin / UI Lag & Device Heating (`recovery` 84.6% CPU):**
    - `strace` on `recovery` showed ~15,800 `ppoll(..., {0, 0})` calls/sec and ~15 `DRM_IOCTL_MODE_ATOMIC` flips/sec. At `TW_FRAMERATE := 120`, OrangeFox requires >15 consecutive non-updating frames (~133ms) before entering `poll(..., 1000)`, so frequent redraws kept `idle_frames` near `0` and spun `loopTimer(0)` at ~85% CPU; `TW_NO_SCREEN_TIMEOUT := true` also prevented idle screen blanking.
-   - `TW_INPUT_BLACKLIST` used `:` instead of `\x0a` (`minuitwrp/events.cpp` tokenizes on `\n`), leaving `goodix_fp`, `nubia_tgk_aw_sar0_ch0`, and `nubia_tgk_aw_sar1_ch0` active in `ev_fds`.
-   - **Fix:** `TW_FRAMERATE := 60`, `\x0a` delimiter in `TW_INPUT_BLACKLIST`, and removed `TW_NO_SCREEN_TIMEOUT := true`.
+   - **Fix:** `TW_FRAMERATE := 60`, `\\x0a` in `TW_INPUT_BLACKLIST`, and removed `TW_NO_SCREEN_TIMEOUT := true`.
 2. **Battery `-1%`:**
-   - `/sys/kernel/boot_adsp/ssr` does not exist on this kernel, leaving `remoteproc2` (`3000000.remoteproc-adsp`) `offline` and `/sys/class/power_supply/` with only `policy`. Additionally, `BoardConfig.mk` pointed to nonexistent `zte_battery` and set `TW_NO_BATT_PERCENT := true`.
-   - **Verified Live:** Copying `/firmware/image/adsp*` (19 MB) to `/vendor/firmware/` and writing `start` to `/sys/class/remoteproc/remoteproc2/state` brought ADSP to `running` and registered `/sys/class/power_supply/battery` reporting real `capacity` (`88`).
+   - `/sys/kernel/boot_adsp/ssr` does not exist on this kernel, leaving `3000000.remoteproc-adsp` (`remoteproc1`/`remoteproc2`) `offline` and `/sys/class/power_supply/` with only `policy`. Additionally, `BoardConfig.mk` pointed to nonexistent `zte_battery` and set `TW_NO_BATT_PERCENT := true`.
    - **Fix:** Added `/system/bin/load_adsp.sh` + `vendor.load_adsp` service triggered on `twrp.modules.loaded=true`, updated `TW_CUSTOM_BATTERY_PATH` / `TW_CUSTOM_BATTERY_CAPACITY` to `/sys/class/power_supply/battery`, and removed `TW_NO_BATT_PERCENT := true`.
 3. **Touch (`ztethp` / `odm_tsc`):**
    - `ztethp` (`user system`) started at `on post-fs-data` before `/data` mounted while ramdisk `/data/vendor/touchscreen/fw/*` had `root:root` permissions, failing with `open /data/vendor/touchscreen/fw/thp_cfg_9916.bin errno` (`hal is not prepared,skip irq`).
-   - **Verified Live:** Running `stop ztethp; start ztethp` after `/data` mounted loaded `goodix_config.cfg` + `goodix_firmware.bin` (`07 00 02 25`) + `thp_cfg_9916_bak.bin`, initialized AFE cleanly, and began pumping `/dev/thp` -> `/dev/input_agent`.
    - **Fix:** Set `system:system` `0775`/`0666` permissions on ramdisk `/data/vendor/touchscreen/fw/*` in `touchscreen_zte.rc` and added `on property:orangefox.postinit.status=1 -> restart ztethp`.
+
+### On-Device Flash & Boot Verification (`47539698857`, `sha256: 1824d855923c6043a92df24f55808dd22e3a5957852ff88acf8dab85e927e5cd`)
+- Flashed to `recovery_a` and `recovery_b` via `dd` with exact read-back `sha256sum` match on both slots and rebooted cleanly into OrangeFox Recovery.
+- **ADSP / Battery:** `3000000.remoteproc-adsp` (`remoteproc1`) booted to `running` automatically, `/sys/class/power_supply/battery/capacity` read `80`, and `recovery` battery polling succeeded (`openat("/sys/class/power_supply/battery/capacity") = 54`).
+- **Touch & Passwordless FBE:** `odm_tsc` initialized cleanly (`thp_cfg_9916_bak.bin OK`, `CheckDevUid` matched); touch worked immediately across `filemanagerlist`, `restore`, `advanced`, and `mount`, and `/data` decrypted cleanly once lockscreen PIN was removed.
+- **CPU / Blacklist Note:** Idle `recovery` CPU dropped from ~85–96% (`105` `pselect6`/s) to ~44% (`20` `pselect6`/s) at `TW_FRAMERATE := 60`. `libminuitwrp.so` still embedded literal `\x0a` quotes from Soong `-DTW_INPUT_BLACKLIST` so `event3`/`event4`/`event6` remain open (`Blacklisting` did not match).
 
 ---
 
