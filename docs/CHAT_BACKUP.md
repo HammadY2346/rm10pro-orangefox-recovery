@@ -93,7 +93,7 @@ With all userland layers (`services.jar`, `Decrypt.cpp`, stock `vendor_b` blobs,
 - **ADSP / Battery:** `3000000.remoteproc-adsp` (`remoteproc1`) booted to `running` automatically, `/sys/class/power_supply/battery/capacity` read `80`, and `recovery` battery polling succeeded (`openat("/sys/class/power_supply/battery/capacity") = 54`).
 - **Touch & Passwordless FBE:** `odm_tsc` initialized cleanly (`thp_cfg_9916_bak.bin OK`, `CheckDevUid` matched); touch worked immediately across `filemanagerlist`, `restore`, `advanced`, and `mount`, and `/data` decrypted cleanly once lockscreen PIN was removed.
 - **CPU / Blacklist Note:** Idle `recovery` CPU dropped from ~85–96% (`105` `pselect6`/s) to ~44% (`20` `pselect6`/s) at `TW_FRAMERATE := 60`. `libminuitwrp.so` still embedded literal `\x0a` quotes from Soong `-DTW_INPUT_BLACKLIST` so `event3`/`event4`/`event6` remain open (`Blacklisting` did not match).
-- **Upstream Handoff Package:** Generated & verified `docs/upstream-fixes.patch` (`git apply --check` passed cleanly on upstream `3e4a640`) alongside `docs/UPSTREAM_REPORT.md`.
+- **Upstream Handoff Package:** Generated & verified `docs/upstream-fixes.patch` (`git apply --check` passed cleanly on upstream `3e4a640`) alongside `docs/UPSTREAM_REPORT.md`, and opened upstream issue `https://github.com/plompomg/rm10pro-orangefox-recovery/issues/1`.
 
 ---
 
