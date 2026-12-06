@@ -34,7 +34,7 @@
 | Lockscreen PIN FBE Decryption  | ❌ Blocked in TZ (`-30`) — `OrangeFox-16.0-NX789J-20261205.img` boots cleanly (`user system` HALs), but TrustZone `keymaster64` rejects Gatekeeper `verify()` in recovery (`kmparam.mode=recovery`) |
 | Flashing ZIPs & USB OTG        | ✅ Working                                                             |
 
-See [`docs/CHAT_BACKUP.md`](docs/CHAT_BACKUP.md) for the full diagnostic log, live device findings, and commit history.
+See [`docs/CHAT_BACKUP.md`](docs/CHAT_BACKUP.md) for the full diagnostic log, live device findings, and commit history, and [`docs/UPSTREAM_REPORT.md`](docs/UPSTREAM_REPORT.md) + [`docs/upstream-fixes.patch`](docs/upstream-fixes.patch) for the upstream author summary and patch.
 
 ---
 
