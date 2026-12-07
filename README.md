@@ -106,6 +106,7 @@ Output: `out/target/product/NX789J/recovery.img`
 ## Flashing
 
 > ⚠️ **This device does not support `fastboot boot` or `fastboot flash recovery`.** Always keep a backup of stock `recovery.img`.
+> ⚠️ **Verified Boot / Metadata Key Note:** Flashing a full stock ROM, `boot`, or `vbmeta` that changes `ro.boot.vbmeta.digest` causes Qualcomm KeyMint to return `-33` (`KM_ERROR_INVALID_KEY_BLOB` -> `fs_mgr_mount_all` in Android / unmountable `/data` in OrangeFox) until the matching `boot`/`vbmeta` state is restored or `/data` is formatted.
 
 **From a running recovery (TWRP / OrangeFox):**
 
